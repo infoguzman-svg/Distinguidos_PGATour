@@ -129,7 +129,7 @@
    2
   ]
  },
- "actual": "the-rsm-classic",
+ "actual": "hero-world-challenge",
  "torneos": [
   {
    "id": "the-rsm-classic",
@@ -138,6 +138,15 @@
    "ini": "2026-11-19",
    "fin": "2026-11-22",
    "m": "Nov",
+   "sel": {}
+  },
+  {
+   "id": "hero-world-challenge",
+   "n": "Hero World Challenge",
+   "c": "Top 2",
+   "ini": "2026-12-03",
+   "fin": "2026-12-06",
+   "m": "Dic",
    "sel": {}
   }
  ]
