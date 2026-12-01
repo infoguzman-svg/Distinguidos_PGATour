@@ -145,8 +145,15 @@ function cerrar(st) {
   return false;
 }
 function vencimiento(st) { const lim = st.limite ? Date.parse(st.limite) : null; return st.ptr < st.slots.length && st.estado === "en curso" && lim && Date.now() >= lim ? Math.max(st.turnoDesde || 0, lim) + st.lead * 60000 : null; }
-function publico(st, yo) {
+function publico(st, yo, esAdmin) {
   const o = { ...st }; delete o.hist; delete o.tokens; delete o.pre;
+  if (esAdmin) {   // solo para el administrador: estado de la preselección de cada uno, SIN nombres de jugadores
+    const tom = tomados(st), pool = new Set((st.pool || []).map(x => norm(x.n)));
+    o.preResumen = Object.fromEntries((st.orden || []).map(p => {
+      const c = (st.pre || {})[p] || { lista: [], activo: false }, l = c.lista || [];
+      return [p, { activo: !!c.activo, marcados: l.length, libres: l.filter(n => pool.has(norm(n)) && !tom.has(norm(n))).length }];
+    }));
+  }
   o.miPre = yo && st.pre && st.pre[yo] ? st.pre[yo] : { lista: [], activo: false };
   o.actual = st.ptr < st.slots.length ? st.slots[st.ptr] : null;
   o.vence = vencimiento(st); o.ahora = Date.now(); o.puedeDeshacer = !!(st.hist && st.hist.length);
@@ -389,7 +396,7 @@ module.exports = async (req, res) => {
         const ahora = Date.now(), c = avanzar(st, ahora), av = decidirAviso(st, ahora, cfg, false);
         if ((c || av) && !(await guardar(id, raw, st))) continue;
         if (av) await avisar(av, st, cuentas, tokens, base, cfg);
-        return res.status(200).json({ ok: true, d: publico(st, yo), yo, admin: esAdmin, ...extra });
+        return res.status(200).json({ ok: true, d: publico(st, yo, esAdmin), yo, admin: esAdmin, ...extra });
       }
       return res.status(409).json({ ok: false, error: "Intenta de nuevo" });
     }
@@ -490,7 +497,7 @@ module.exports = async (req, res) => {
         if (await guardar(id, raw, nuevo)) {
           if (!st) await redis(["SADD", "drafts", id]);
           const envio = av ? await avisar(av, nuevo, cuentas, tokens, base, cfg) : null;
-          return res.status(200).json({ ok: true, d: publico(nuevo, yo), yo, admin: esAdmin, ...extra, envio });
+          return res.status(200).json({ ok: true, d: publico(nuevo, yo, esAdmin), yo, admin: esAdmin, ...extra, envio });
         }
       }
       return res.status(409).json({ ok: false, error: "Otro participante eligió al mismo tiempo; intenta de nuevo" });

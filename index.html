@@ -71,6 +71,11 @@ tr:last-child td{border-bottom:0}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip.on{background:var(--g1);color:#fff;border-color:var(--g1)}
 .gm td.sub{font-size:.72rem;font-weight:700;color:var(--mut);line-height:1.35}.gm td.sub span{font-size:.85rem;color:#1d4ed8}
+.dr-pre-adm{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:6px 0 4px}
+.dr-pre-adm .pa{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:.85rem;background:var(--card)}
+.dr-pre-adm .pa .av{width:26px;height:26px;margin:0}.dr-pre-adm .pa span{margin-left:auto;font-size:.78rem;font-weight:700;text-align:right;white-space:nowrap}
+.dr-pre-adm .ok span{color:#15803d}.dr-pre-adm .bad{border-color:#f3b4b4;background:#fff4f4}.dr-pre-adm .bad span{color:#c8102e}
+.dr-pre-adm .warn span{color:#b45309}.dr-pre-adm .mut span{color:var(--mut)}
 .chip.lbb{background:#000;color:var(--lime);border-color:#000;font-weight:700}
 .chip.lbb.on{background:var(--lime);color:#000;border-color:var(--lime)}
 .lbtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -1046,6 +1051,12 @@ function drPanelAdmin(d){
   const base=location.origin+location.pathname,e=d.estado,tn=(get(DR.id)||{}).n||DR.id;
   const btn=[e==="preparando"&&["iniciar","▶️ Iniciar draft"],e==="en curso"&&["pausar","⏸️ Pausar"],e==="pausado"&&["reanudar","▶️ Reanudar"],e==="en curso"&&["saltar","⏭️ Saltar turno"],d.puedeDeshacer&&["deshacer","↩️ Deshacer"],["sorteo","⚡ Completar y cerrar"],["resetear","🔄 Resetear draft"],["borrar","🗑️ Borrar draft"]].filter(Boolean);
   let h=`<h2>🛠️ Panel del administrador</h2><div class="card dr-adm"><div class="dr-btns">${btn.map(([a,t])=>`<button data-adm="${a}"${a==="iniciar"?' class="dr-pri"':""}>${t}</button>`).join("")}</div>`;
+  if(d.preResumen&&e!=="terminado"){   // estado de la preselección de cada uno (sin nombres: es privada)
+    h+=`<h4>🤖 Preselecciones</h4><div class="dr-pre-adm">`+(d.orden||[]).map(p=>{const r=d.preResumen[p]||{},i=D.participantes.indexOf(p),
+      est=!r.marcados?["sin lista","mut"]:!r.activo?["desactivada","warn"]:!r.libres?["activa · 0 libres ⚠️","bad"]:["activa · "+r.libres+" libre"+(r.libres>1?"s":""),"ok"];
+      return `<div class="pa ${est[1]}">${i>=0?av(i):""}<b>${esc(p)}</b><span>${r.marcados?r.marcados+"/15 · ":""}${est[0]}</span></div>`;}).join("")
+      +`</div><p class="hint">Solo se ve si cada uno tiene la elección automática activa y cuántos de sus preseleccionados siguen libres; los nombres son privados. Con “0 libres” o “desactivada”, cuando le toque tendrá que elegir a mano.</p>`;
+  }
   if(d.actual&&e==="en curso")h+=`<div class="dr-btns"><button data-adm="avisar">🔔 Enviar aviso automático a ${esc(d.actual.p)}</button></div>`;
   if(d.actual&&e==="en curso")h+=`<p><a class="dr-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("🐍 Draft "+tn+": "+d.actual.p+", te toca elegir (ronda "+(d.actual.r+1)+"). Entra con tu link personal.")}">📣 Avisar a ${esc(d.actual.p)} por WhatsApp (manual, lo envías tú)</a></p>`;
   h+=drLinks();
