@@ -994,6 +994,7 @@ async function drPost(o){
 const fmtT=ms=>{if(ms<=0)return"0:00";if(ms>=864e5){const dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5);return dd+" d "+hh+" h";}const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+"h ":"")+(h?String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0");};
 function relojTexto(){const d=DR.d;if(!d)return"";const ahora=Date.now()+DR.skew;
   if(d.estado==="en curso"&&d.vence)return"⏱️ Tiempo del turno: "+fmtT(d.vence-ahora);
+  if(d.estado==="en curso"&&d.ptr>=d.slots.length&&d.salidaEf)return"⛳ Los pendientes pueden elegir hasta la primera salida: "+new Date(d.salidaEf).toLocaleString("es-CL",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · faltan "+fmtT(d.salidaEf-ahora);
   if(d.limite){const l=Date.parse(d.limite);if(ahora<l)return"🗓️ Fecha límite: "+new Date(l).toLocaleString("es-CL",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" · faltan "+fmtT(l-ahora);}
   return"";}
 function aLocal(v){const d=new Date(v);const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"T"+z(d.getHours())+":"+z(d.getMinutes());}
@@ -1016,7 +1017,7 @@ function drFormCrear(t){
   const prop=ordenPropuesto(t.id),lim=t.ini?aLocal(new Date(t.ini+"T20:00").getTime()-864e5):"";
   return `<div class="card dr-adm"><h4>Crear el draft de ${esc(t.n)}</h4><p class="hint">Orden propuesto según el torneo anterior (el campeón elige primero, Art. 7 y 8). Puedes cambiarlo.</p>
   <div class="dr-orden">${prop.map((p,i)=>`<label>${i+1}.° <select data-ord="${i}">${D.participantes.map(x=>`<option${x===p?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`).join("")}</div>
-  <div class="dr-btns"><label>Rondas <input type="number" id="drRondas" min="1" max="8" value="4" style="width:60px"></label><label>Minutos por turno <input type="number" id="drLead" min="1" value="10" style="width:70px"></label><label>Fecha límite <input type="datetime-local" id="drLimite" value="${lim}"></label></div>
+  <div class="dr-btns"><label>Rondas <input type="number" id="drRondas" min="1" max="8" value="4" style="width:60px"></label><label>Minutos por turno <input type="number" id="drLead" min="1" value="10" style="width:70px"></label><label>Fecha límite <input type="datetime-local" id="drLimite" value="${lim}"></label><label>Primera salida <input type="datetime-local" id="drSalida"></label></div><p class="hint">Primera salida = hora (de Chile) en que sale el primer jugador del torneo. Pasado el último turno, quien quedó pendiente puede elegir hasta esa hora, sin más avisos; si se deja vacía se usa 12 h después de la fecha límite.</p>
   <div class="dr-btns"><button data-crear="1" class="dr-pri">✨ Crear draft</button></div></div>`;
 }
 const CMB_NUM="+34 623 78 64 49";
@@ -1063,6 +1064,7 @@ function drPanelAdmin(d){
   h+=`<h4>Lista de jugadores (${d.pool.length})</h4><p class="hint">1) Pega la lista con cuotas, uno por línea (por ejemplo “Ryan Gerard +1500”). 2) Pulsa “Completar con el campo de ESPN” para sumar al recuadro al resto de los inscritos, sin cuota. 3) Pulsa “Cargar lista pegada”: se ordena de mejor a peor cotizado (los sin cuota quedan al final) y reemplaza la lista anterior.</p>
   <textarea id="drPool" rows="8" placeholder="Ryan Gerard +1500&#10;Ben Griffin +1500&#10;…">${esc(DR.poolTxt||"")}</textarea><div class="dr-btns"><button data-espn="1">🌐 Completar con el campo de ESPN</button><button data-ia="1">🤖 Buscar cuotas con IA (API)</button><button data-claude="1">💬 Pedir cuotas a Claude (gratis)</button><button data-pool="1" class="dr-pri">📋 Cargar lista pegada</button><span id="drPoolMsg" class="hint"></span></div>
   ${DR.consulta?`<div class="dr-consulta"><p class="hint"><b>Consulta lista para Claude.</b> Cópiala, pégala en tu chat con Claude y luego pega su respuesta en el recuadro de arriba y pulsa “Cargar lista pegada”.</p><textarea readonly rows="6">${esc(DR.consulta)}</textarea><div class="dr-btns"><button data-copiarconsulta="1" class="dr-pri">📋 Copiar consulta</button><a class="dr-wa" target="_blank" rel="noopener" href="https://claude.ai/new">Abrir Claude ↗</a><button data-cerrarconsulta="1">Cerrar</button></div></div>`:""}`;
+  if(d.estado!=="terminado")h+=`<h4>⛳ Primera salida del torneo</h4><div class="dr-btns"><input type="datetime-local" id="drSalidaAdm" value="${d.salidaEf?aLocal(d.salidaEf):""}"><button data-salida="1">Guardar</button></div><p class="hint">${d.salida?"":"Sin cargar: se usa 12 h después de la fecha límite. "}Pasado el último turno de 10 min, los pendientes pueden elegir hasta esta hora (sin más avisos por WhatsApp); a esa hora se completan solos con los mejor cotizados y se cierra.</p>`;
   if(!d.picks.length)h+=`<h4>Fecha límite y tiempo por turno</h4><div class="dr-btns"><input type="datetime-local" id="drLimite" value="${d.limite?aLocal(d.limite):""}"><label>Minutos por turno <input type="number" id="drLead" min="1" value="${d.lead}" style="width:70px"></label><button data-conf="1">Guardar</button></div>`;
   return h+`<p class="hint">¿No eres el administrador en este equipo? <a href="#" data-salir="1">Salir del modo administrador</a>.</p></div>`;
 }
@@ -1134,9 +1136,10 @@ function iniciarDraftUI(){
         ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+nuevos.join("\n");DR.poolTxt=ta.value;
         msg.textContent="✅ ESPN ("+j.evento+"): "+j.jugadores.length+" inscritos; se sumaron "+nuevos.length+" que no estaban. Revisa y pulsa “Cargar lista pegada”.";
       }).catch(err=>{msg.textContent="⚠️ "+(err.message||"No se pudo consultar ESPN");});}
+    else if(s.salida)drPost({accion:"salida",salida:$("drSalidaAdm").value?new Date($("drSalidaAdm").value).toISOString():"",msg:"Primera salida guardada"});
     else if(s.conf)drPost({accion:"configurar",limite:$("drLimite").value?new Date($("drLimite").value).toISOString():"",lead:+$("drLead").value,msg:"Configuración guardada"});
     else if(s.crear){const orden=[...document.querySelectorAll("[data-ord]")].map(x=>x.value);if(new Set(orden).size!==orden.length){DR.err="El orden tiene participantes repetidos";renderDraft();return;}
-      drPost({accion:"crear",n:(get(DR.id)||{}).n,orden,rondas:+$("drRondas").value,lead:+$("drLead").value,limite:$("drLimite").value?new Date($("drLimite").value).toISOString():"",msg:"Draft creado: ahora carga la lista de jugadores y comparte los links"});}
+      drPost({accion:"crear",n:(get(DR.id)||{}).n,orden,rondas:+$("drRondas").value,lead:+$("drLead").value,limite:$("drLimite").value?new Date($("drLimite").value).toISOString():"",salida:$("drSalida")&&$("drSalida").value?new Date($("drSalida").value).toISOString():"",msg:"Draft creado: ahora carga la lista de jugadores y comparte los links"});}
     else if(s.nuevolink){if(!confirm("¿Cambiar el link de "+s.nuevolink+"? El link actual dejará de funcionar y tendrás que enviarle el nuevo."))return;drPost({accion:"nuevo_link",p:s.nuevolink,msg:"Link nuevo para "+s.nuevolink+": envíaselo (el anterior ya no funciona)"});}
     else if(s.avreg){DR.avTel=$("avTel").value;DR.avKey=$("avKey")?$("avKey").value:"";drPost({accion:"avisos_registrar",tel:DR.avTel,key:DR.avKey});}
     else if(s.avquitar){if(!confirm("¿Desactivar tus avisos por WhatsApp?"))return;drPost({accion:"avisos_quitar",msg:"Avisos desactivados"});}

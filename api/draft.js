@@ -66,8 +66,9 @@ function avanzarTurnos(st, ahora) {
     st.log.push({ t: vence, tipo: "pierde turno", p });
     (st.eventos = st.eventos || []).push({ tipo: "pierde", p });
   }
-  // lead time: al terminar el plazo del último turno, los casilleros vacíos se completan solos y el draft se cierra
-  if (st.ptr >= st.slots.length && lim && ahora >= lim && Object.values(st.pend || {}).some(n => n > 0) && ahora >= (st.cierreAt || 0)) {
+  // lead time: pasado el último turno, los que quedaron pendientes pueden elegir igual hasta la PRIMERA SALIDA del torneo;
+  // recién ahí los casilleros vacíos se completan solos con los mejor cotizados y el draft se cierra.
+  if (st.ptr >= st.slots.length && lim && ahora >= lim && Object.values(st.pend || {}).some(n => n > 0) && ahora >= cierreFinal(st)) {
     autocompletar(st, ahora); cambio = true;
   }
   if (cerrar(st)) cambio = true;
@@ -140,6 +141,9 @@ function autocompletar(st, ahora) {
   Object.keys(st.pend || {}).forEach(p => st.pend[p] = 0);
   st.log.push({ t: ahora, tipo: "completado automático" });
 }
+// Primera salida del torneo (hora de la primera salida de jugadores). Si el administrador no la carga: 12 h después de la fecha límite (08:00 si el límite es a las 20:00).
+function salidaMs(st) { const s = st.salida ? Date.parse(st.salida) : NaN; if (!Number.isNaN(s)) return s; const l = st.limite ? Date.parse(st.limite) : NaN; return Number.isNaN(l) ? 0 : l + 12 * 3600000; }
+function cierreFinal(st) { return Math.max(st.cierreAt || 0, salidaMs(st)); }
 function cerrar(st) {
   if (st.estado === "en curso" && st.ptr >= st.slots.length && !Object.values(st.pend).some(Boolean)) { st.estado = "terminado"; return true; }
   return false;
@@ -156,7 +160,7 @@ function publico(st, yo, esAdmin) {
   }
   o.miPre = yo && st.pre && st.pre[yo] ? st.pre[yo] : { lista: [], activo: false };
   o.actual = st.ptr < st.slots.length ? st.slots[st.ptr] : null;
-  o.vence = vencimiento(st); o.ahora = Date.now(); o.puedeDeshacer = !!(st.hist && st.hist.length);
+  o.vence = vencimiento(st); o.ahora = Date.now(); o.salidaEf = salidaMs(st) || null; o.puedeDeshacer = !!(st.hist && st.hist.length);
   return o;
 }
 
@@ -176,6 +180,7 @@ function decidirAviso(st, ahora, cfg, forzar) {
   if (st.estado === "terminado" && !st.avisoFin && st.picks.length) { st.avisoFin = true; st.eventos = []; return { tipo: "fin", eventos: ev, urgente }; }
   if (st.estado !== "en curso") return null;
   if (st.ptr >= st.slots.length) {               // pasaron todos los turnos pero hay pendientes
+    if (st.cierreAt && ahora >= st.cierreAt) { st.eventos = []; return null; }   // vencido el último turno: sin más avisos por WhatsApp hasta el mensaje final
     if (!ev.length) return null;
     st.eventos = []; return { tipo: "pendientes", eventos: ev, urgente };
   }
@@ -269,7 +274,7 @@ async function accion(b, st, esAdmin, yo) {
     const orden = (b.orden || []).filter(Boolean);
     if (orden.length < 2 || new Set(orden).size !== orden.length) throw new Error("El orden debe tener participantes distintos");
     const rondas = Math.min(Math.max(+b.rondas || 4, 1), 8);
-    return { id: b.t, n: String(b.n || b.t).slice(0, 120), orden, rondas, lead: Math.max(+b.lead || 10, 0.05), limite: b.limite || null,
+    return { id: b.t, n: String(b.n || b.t).slice(0, 120), orden, rondas, lead: Math.max(+b.lead || 10, 0.05), limite: b.limite || null, salida: b.salida || null,
       slots: turnos(orden, rondas), ptr: 0, pend: {}, picks: [], pool: [], estado: "preparando", turnoDesde: null, log: [{ t: ahora, tipo: "creado" }], hist: [] };
   }
   if (!st) throw new Error("No hay draft creado para este torneo");
@@ -281,6 +286,8 @@ async function accion(b, st, esAdmin, yo) {
       if (b.limite !== undefined) st.limite = b.limite || null;
       if (b.lead) st.lead = Math.max(+b.lead, 0.05);
       return st;
+    case "salida":   // hora de la primera salida de jugadores (se puede cambiar en cualquier momento)
+      soloAdmin(); st.salida = b.salida || null; st.log.push({ t: ahora, tipo: "primera salida", p: st.salida || "" }); return st;
     case "pool":
       soloAdmin();
       st.pool = (b.jugadores || []).filter(x => x && x.n).slice(0, 400).map(x => ({ n: String(x.n).slice(0, 60), o: x.o ? String(x.o).slice(0, 12) : "" }));
