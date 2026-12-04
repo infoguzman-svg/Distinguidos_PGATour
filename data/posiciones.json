@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-11-28T17:03:35Z",
+ "actualizado": "2026-12-04T08:55:50Z",
  "torneos": {
   "the-rsm-classic": {
    "marcopenge": "1",
@@ -149,6 +149,28 @@
    "troymerritt": "CUT",
    "cameronchamp": "T126",
    "camilovillegas": "T126"
+  },
+  "hero-world-challenge": {
+   "mattfitzpatrick": "1",
+   "xanderschauffele": "2",
+   "samburns": "T3",
+   "scottiescheffler": "T3",
+   "michaelbrennan": "T5",
+   "rickiefowler": "T5",
+   "hidekimatsuyama": "7",
+   "siwookim": "T8",
+   "jjspaun": "T8",
+   "cameronyoung": "T8",
+   "ryangerard": "T11",
+   "seppstraka": "T11",
+   "robertmacintyre": "T11",
+   "keeganbradley": "T11",
+   "tomkim": "15",
+   "chrisgotterup": "16",
+   "akshaybhatia": "T17",
+   "jacobbridgeman": "T17",
+   "justinthomas": "19",
+   "tigerwoods": "20"
   }
  }
 }
