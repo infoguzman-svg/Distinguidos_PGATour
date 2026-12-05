@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-04T17:32:15Z",
+ "actualizado": "2026-12-05T00:07:59Z",
  "torneos": {
   "the-rsm-classic": {
    "marcopenge": "1",
@@ -151,25 +151,25 @@
    "camilovillegas": "T126"
   },
   "hero-world-challenge": {
-   "mattfitzpatrick": "1",
+   "scottiescheffler": "1",
    "xanderschauffele": "2",
-   "hidekimatsuyama": "T3",
-   "michaelbrennan": "T3",
-   "samburns": "T3",
-   "scottiescheffler": "T3",
-   "ryangerard": "T7",
-   "cameronyoung": "T7",
-   "siwookim": "T7",
-   "rickiefowler": "T7",
-   "seppstraka": "11",
-   "jacobbridgeman": "T12",
-   "robertmacintyre": "T12",
-   "keeganbradley": "T12",
-   "jjspaun": "15",
-   "akshaybhatia": "T16",
-   "chrisgotterup": "T16",
-   "tomkim": "18",
-   "justinthomas": "19",
+   "jjspaun": "3",
+   "mattfitzpatrick": "4",
+   "siwookim": "T5",
+   "hidekimatsuyama": "T5",
+   "samburns": "T5",
+   "jacobbridgeman": "T8",
+   "seppstraka": "T8",
+   "cameronyoung": "T8",
+   "keeganbradley": "T11",
+   "ryangerard": "T11",
+   "michaelbrennan": "T11",
+   "rickiefowler": "14",
+   "akshaybhatia": "T15",
+   "chrisgotterup": "T15",
+   "justinthomas": "T17",
+   "tomkim": "T17",
+   "robertmacintyre": "T17",
    "tigerwoods": "20"
   }
  }
